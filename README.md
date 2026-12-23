@@ -1,6 +1,6 @@
 # Ta'lim yangiliklari avto-post
 
-Har 30 daqiqada (07:00–22:30, Toshkent) manbalarni tekshiradi. Maktab, o'quvchi, talaba va ustozlarga oid
+Har 5 daqiqada manbalarni tekshiradi. Maktab, o'quvchi, talaba va ustozlarga oid
 yangilik chiqsa, Gemini uni kanal uslubida o'zbekcha (lotin) qayta yozadi va rasm bilan
 @islom_aka_blog kanaliga joylaydi (heshtegsiz). Manbada rasm bo'lmasa, Openverse'dan erkin litsenziyali rasm tanlanadi; topilmasa post rasmsiz chiqadi. Bir tekshiruvda ko'pi bilan 2 ta, kuniga 12 ta post.
 

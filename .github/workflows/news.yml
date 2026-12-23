@@ -2,9 +2,8 @@ name: Ta'lim yangiliklari avto-post
 
 on:
   workflow_dispatch: # qo'lda: sinov, post kanalga emas, sizga keladi
-  # Sinovdan keyin yoqiladi:
-  # schedule: # UTC. Toshkent = UTC+5
-  #   - cron: "*/30 2-17 * * *"  # har 30 daqiqada, 07:00-22:30 Toshkent
+  schedule:
+    - cron: "*/5 * * * *"  # har 5 daqiqada (GitHub ba'zan kechiktiradi)
 
 permissions:
   contents: write
@@ -17,11 +16,6 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Sozlamalar tekshiruvi (faqat bor/yo'q, qiymat ko'rsatilmaydi)
-        run: |
-          echo "secret BOT_TOKEN: ${{ secrets.BOT_TOKEN != '' }} | variable: ${{ vars.BOT_TOKEN != '' }}"
-          echo "secret GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY != '' }} | variable: ${{ vars.GEMINI_API_KEY != '' }}"
-          echo "secret OWNER_CHAT_ID: ${{ secrets.OWNER_CHAT_ID != '' }} | variable: ${{ vars.OWNER_CHAT_ID != '' }}"
       - name: Post
         run: python3 news.py
         env:
