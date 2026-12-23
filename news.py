@@ -355,6 +355,18 @@ def pick_image(post, used):
 
 def send(chat, post, photo):
     token = os.environ["BOT_TOKEN"]
+    if not photo:  # rasm topilmasa matnning o'zi
+        payload = {"chat_id": chat, "text": build(post, 4096), "parse_mode": "HTML",
+                   "disable_web_page_preview": True}
+        try:
+            request(f"https://api.telegram.org/bot{token}/sendMessage",
+                    json.dumps(payload).encode(), {"Content-Type": "application/json"})
+            return True
+        except urllib.error.HTTPError as err:
+            print("Telegram xatosi:", err.code, err.read().decode("utf-8", "replace")[:300])
+            if err.code in (401, 403):
+                sys.exit("Bot tokeni yoki kanal huquqi noto'g'ri.")
+            return False
     fields = {"chat_id": chat, "caption": build(post, 1024), "parse_mode": "HTML"}
     mark, body = uuid.uuid4().hex, b""
     for key, val in fields.items():
@@ -407,12 +419,11 @@ def main():
         for post in posts:
             photo, url = pick_image(post, set(state["images"]))
             if not photo:
-                print("Mos rasm topilmadi, post o'tkazib yuborildi:", post["title"])
-                continue
+                print("Mos rasm topilmadi, rasmsiz yuboriladi:", post["title"])
             if not send(chat, post, photo):
                 continue
             print("Yuborildi:", post["title"], "(kanalga)" if scheduled else "(sizga, sinov)")
-            if scheduled:
+            if scheduled and url:
                 state["images"] = (state["images"] + [url])[-500:]
                 state["recent"] = (state["recent"] + [post["title"]])[-50:]
                 state["days"][today] = state["days"].get(today, 0) + 1
