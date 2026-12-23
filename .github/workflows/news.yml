@@ -12,6 +12,8 @@ concurrency: talim-news
 
 jobs:
   post:
+    # Repo yopiq bo'lsa rejali ishga tushish o'tkazib yuboriladi (bepul daqiqalar sarflanmaydi)
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
