@@ -13,6 +13,7 @@ import pathlib
 import re
 import sys
 import time
+import uuid
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -55,13 +56,16 @@ Vazifa:
 3. Ko'pi bilan {limit} ta post tayyorla, eng muhimi birinchi.
 4. Har bir post uchun:
    - title: 70 belgigacha aniq sarlavha, nuqtasiz, emojisiz;
-   - text: 2-4 jumla, 600 belgigacha, ravon o'zbek tilida (lotin yozuvi,
-     o' va g' harflari bilan), oddiy odam tushunadigan qilib. Kim uchun muhimligini
+   - text: 2-4 jumla, 600 belgigacha, ravon o'zbek tilida, oddiy odam tushunadigan qilib. Kim uchun muhimligini
      ayt. Faqat manbadagi faktlar: sana, raqam va nomlarni o'zgartirma, o'zingdan
      hech narsa qo'shma. Muhim joylarni <b></b> bilan ajrat, boshqa teg ishlatma;
    - emoji: mavzuga mos bitta emoji;
    - tags: 1-2 ta o'zbekcha heshteg, # belgisisiz (masalan: maktab, qabul);
    - ids: shu post olingan xabar raqamlari (birinchisi asosiy manba).
+
+Imlo: title va text faqat o'zbek lotin yozuvida. O' va g' harflarini hamda tutuq
+belgisini doim ' bilan yoz: O'zbekiston, o'qituvchi, ta'lim, g'olib, bog'cha.
+Kirill yozuvidagi manbani ham lotinga o'girib yoz.
 
 Faqat JSON qaytar:
 {{"posts": [{{"emoji": "📌", "title": "...", "text": "...", "tags": ["maktab"], "ids": [3]}}],
@@ -244,22 +248,37 @@ def build(post, limit):
 
 def send(chat, post):
     token = os.environ["BOT_TOKEN"]
-    photo = next((s["photo"] for s in post["src"] if s.get("photo")), None)
-    if photo:
-        method, payload = "sendPhoto", {"photo": photo, "caption": build(post, 1024)}
-    else:
-        method, payload = "sendMessage", {"text": build(post, 4096),
-                                          "disable_web_page_preview": True}
-    payload.update(chat_id=chat, parse_mode="HTML")
+    photo_url = next((s["photo"] for s in post["src"] if s.get("photo")), None)
+    photo = None
+    if photo_url:
+        try:
+            photo = request(photo_url)
+            if len(photo) > 9_000_000:
+                photo = None
+        except OSError as err:
+            print("Rasm yuklanmadi, matn yuboriladi:", repr(err))
     try:
-        request(f"https://api.telegram.org/bot{token}/{method}",
-                json.dumps(payload).encode(), {"Content-Type": "application/json"})
+        if photo:
+            fields = {"chat_id": chat, "caption": build(post, 1024), "parse_mode": "HTML"}
+            mark, body = uuid.uuid4().hex, b""
+            for key, val in fields.items():
+                body += (f'--{mark}\r\nContent-Disposition: form-data; name="{key}"'
+                         f"\r\n\r\n{val}\r\n").encode()
+            body += (f'--{mark}\r\nContent-Disposition: form-data; name="photo"; '
+                     'filename="photo.jpg"\r\nContent-Type: image/jpeg\r\n\r\n').encode()
+            body += photo + f"\r\n--{mark}--\r\n".encode()
+            request(f"https://api.telegram.org/bot{token}/sendPhoto", body,
+                    {"Content-Type": f"multipart/form-data; boundary={mark}"})
+        else:
+            payload = {"chat_id": chat, "text": build(post, 4096), "parse_mode": "HTML",
+                       "disable_web_page_preview": True}
+            request(f"https://api.telegram.org/bot{token}/sendMessage",
+                    json.dumps(payload).encode(), {"Content-Type": "application/json"})
     except urllib.error.HTTPError as err:
         detail = err.read().decode("utf-8", "replace")
-        if photo and err.code == 400:  # rasm ochilmasa matn sifatida yuboramiz
+        if photo and err.code == 400:  # rasm o'tmasa matn sifatida yuboramiz
             print("Rasm yuborilmadi, matn yuboriladi:", detail[:200])
-            post = {**post, "src": [{**s, "photo": None} for s in post["src"]]}
-            return send(chat, post)
+            return send(chat, {**post, "src": [{**s, "photo": None} for s in post["src"]]})
         sys.exit(f"Telegram xatosi {err.code}: {detail}")
 
 
