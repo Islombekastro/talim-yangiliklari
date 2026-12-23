@@ -75,7 +75,7 @@ belgisini doim ' bilan yoz: O'zbekiston, o'qituvchi, ta'lim, g'olib.
 Kirill yozuvidagi manbani ham lotinga o'girib yoz.
 
 Faqat JSON qaytar:
-{{"posts": [{{"emoji": "📌", "title": "...", "text": "...", "image_query": "school classroom", "ids": [3]}}],
+{{"posts": [{{"emoji": "🧑‍🏫", "title": "O'qituvchilar attestatsiyasi muddati o'zgardi", "text": "Maktab o'qituvchilari uchun attestatsiya <b>15-yanvarga</b> ko'chirildi. G'oliblar ta'lim vazirligi tomonidan e'lon qilinadi.", "image_query": "teacher classroom", "ids": [3]}}],
   "skip": [0, 1, 2]}}
 skip: kanalga mos emas deb topgan yoki takror bo'lgan barcha xabar raqamlari.
 Mos, lekin {limit} ta chegaradan ortib qolganlarini skip ga yozma: ular keyingi safar joylanadi.
@@ -87,11 +87,11 @@ YANGI XABARLAR:
 {news}"""
 
 
-def request(url, data=None, headers=None):
+def request(url, data=None, headers=None, timeout=60):
     req = urllib.request.Request(
         url, data=data, headers={"User-Agent": "Mozilla/5.0", **(headers or {})}
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 
 
@@ -192,6 +192,7 @@ def ask(prompt):
                 f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
                 body,
                 {"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                timeout=120,
             )
             parts = json.loads(raw)["candidates"][0]["content"]["parts"]
             return json.loads("".join(p.get("text", "") for p in parts))
@@ -219,7 +220,8 @@ def write_posts(news, recent, limit):
     for item in (result.get("posts") or [])[:limit]:
         try:
             ids = [i for i in item["ids"] if isinstance(i, int) and 0 <= i < len(news)]
-            title, text = str(item["title"]).strip(), str(item["text"]).strip()
+            title = fix_spelling(str(item["title"]).strip())
+            text = fix_spelling(str(item["text"]).strip())
             query = str(item.get("image_query") or "school classroom").strip()[:60]
         except (KeyError, TypeError):
             continue
@@ -230,6 +232,26 @@ def write_posts(news, recent, limit):
     used = {s["id"] for p in posts for s in p["src"]}
     done = used | {news[i]["id"] for i in skip if 0 <= i < len(news)}
     return posts, done
+
+
+# AI ba'zan o' / g' / tutuq belgisini tushirib qoldiradi: eng ko'p uchraydigan so'zlarni tiklaymiz
+FIXES = {
+    "ozbekiston": "o'zbekiston", "ozbek": "o'zbek", "oqituvchi": "o'qituvchi",
+    "oquvchi": "o'quvchi", "oqish": "o'qish", "oqiy": "o'qiy", "oqit": "o'qit",
+    "talim": "ta'lim", "tatil": "ta'til", "golib": "g'olib", "elon": "e'lon",
+    "etibor": "e'tibor", "togri": "to'g'ri", "toliq": "to'liq", "boyicha": "bo'yicha",
+    "boladi": "bo'ladi", "bolgan": "bo'lgan", "bolib": "bo'lib", "yonalish": "yo'nalish",
+    "malumot": "ma'lumot", "maktabgacha": "maktabgacha", "qoshimcha": "qo'shimcha",
+}
+
+
+def fix_spelling(text):
+    def repl(m):
+        word = m.group(0)
+        new = FIXES[word.lower()]
+        return new[0].upper() + new[1:] if word[0].isupper() else new
+    pattern = r"\b(" + "|".join(FIXES) + r")"
+    return re.sub(pattern, repl, text, flags=re.I)
 
 
 def size(text):
