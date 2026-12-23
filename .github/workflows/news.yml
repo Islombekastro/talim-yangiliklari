@@ -3,7 +3,7 @@ name: Ta'lim yangiliklari avto-post
 on:
   workflow_dispatch: # qo'lda: sinov, post kanalga emas, sizga keladi
   schedule:
-    - cron: "*/5 * * * *"  # har 5 daqiqada (GitHub ba'zan kechiktiradi)
+    - cron: "2-59/5 * * * *"  # har 5 daqiqada (soat boshidan 2 daqiqa siljigan, GitHub kamroq kechiktiradi)
 
 permissions:
   contents: write
