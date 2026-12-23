@@ -1,0 +1,6 @@
+[
+  {"name": "Maktabgacha va maktab ta'limi vazirligi", "type": "telegram", "id": "uzedu", "education_only": true},
+  {"name": "Oliy ta'lim, fan va innovatsiyalar vazirligi", "type": "telegram", "id": "eduuz", "education_only": true},
+  {"name": "Kun.uz", "type": "rss", "url": "https://kun.uz/news/rss", "education_only": false},
+  {"name": "UzA", "type": "rss", "url": "https://uza.uz/uz/rss", "education_only": false}
+]

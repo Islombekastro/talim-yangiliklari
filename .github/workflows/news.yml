@@ -1,0 +1,38 @@
+name: Ta'lim yangiliklari avto-post
+
+on:
+  workflow_dispatch: # qo'lda: sinov, post kanalga emas, sizga keladi
+  # Sinovdan keyin yoqiladi:
+  # schedule: # UTC. Toshkent = UTC+5
+  #   - cron: "*/30 2-17 * * *"  # har 30 daqiqada, 07:00-22:30 Toshkent
+
+permissions:
+  contents: write
+
+concurrency: talim-news
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post
+        run: python3 news.py
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OWNER_CHAT_ID: ${{ secrets.OWNER_CHAT_ID }}
+          CHANNEL: "@islom_aka_blog"
+          SIGNATURE: "👉 @islom_aka_blog"
+          PER_RUN: "2"
+          PER_DAY: "12"
+      - name: Jurnalni saqlash
+        if: always()
+        run: |
+          if [ -f state.json ]; then
+            git config user.name "bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add state.json
+            git diff --cached --quiet || (git commit -m "Jurnal" && git push)
+          fi
