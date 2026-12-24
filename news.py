@@ -204,7 +204,8 @@ def ask(prompt):
             error = repr(err)
         print("Gemini:", model, error)
         time.sleep(5)
-    sys.exit(f"Gemini xatosi {error}")
+    print(f"Gemini javob bermadi ({error}); xabarlar keyingi tekshiruvda qayta ko'riladi.")
+    return None
 
 
 def write_posts(news, recent, limit):
@@ -215,6 +216,8 @@ def write_posts(news, recent, limit):
         channel=os.environ.get("CHANNEL", ""), limit=limit, news=listing,
         recent="\n".join("- " + t for t in recent[-30:]) or "(hali yo'q)",
     ))
+    if result is None:
+        return [], set()
     skip = {i for i in result.get("skip") or [] if isinstance(i, int)}
     posts = []
     for item in (result.get("posts") or [])[:limit]:
